@@ -6,16 +6,25 @@ from collections.abc import Awaitable, Callable
 
 from app.db.crud.user import debit_Money_if_sufficient, update_Money
 from app.logger import get_logger
+from app.services.billing.wallet_history import record_wallet_spend
 
 logger = get_logger(__name__)
 
 
-async def charge_then_apply[T](user_id: int, price: int, apply: Callable[[], Awaitable[T]]) -> tuple[T, int] | None:
+async def charge_then_apply[T](
+    user_id: int,
+    price: int,
+    apply: Callable[[], Awaitable[T]],
+    *,
+    kind: str = "change",
+    service: str | None = None,
+) -> tuple[T, int] | None:
     """Atomically debit ``price``, then run ``apply``.
 
     Returns ``None`` (nothing applied, nothing charged) when the balance cannot cover
     ``price``. Otherwise returns ``(apply_result, new_balance)``. If ``apply`` raises,
-    the charge is refunded and the exception is re-raised.
+    the charge is refunded and the exception is re-raised. A charge that went through is
+    written to the wallet history as ``kind`` (see ``wallet_history``).
 
     Debiting first (with a row lock and no negative balance) is what stops concurrent
     requests from all passing a balance check and stacking paid upgrades.
@@ -30,4 +39,5 @@ async def charge_then_apply[T](user_id: int, price: int, apply: Callable[[], Awa
         refund_balance = await update_Money(user_id=user_id, Money=price)
         logger.warning("Paid change failed, refunded user=%s price=%s balance=%s", user_id, price, refund_balance)
         raise
+    await record_wallet_spend(user_id, price, kind, service=service, balance=int(new_balance))
     return result, int(new_balance)

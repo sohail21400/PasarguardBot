@@ -1,4 +1,4 @@
-"""Unified payment transaction history (manual card, crypto)."""
+"""Unified payment transaction history (manual card, crypto), optionally with wallet spends."""
 
 import asyncio
 from typing import Any
@@ -13,6 +13,7 @@ from app.db.crud.transactions import TransactionCRUD
 from app.models.webapp import WebAppTransactionsRequest, WebAppTransactionsResponse
 from app.routers.webapp.auth import authenticate_user
 from app.routers.webapp.errors import internal_error
+from app.services.billing.wallet_history import list_wallet_entries
 from app.services.payments.ir_gateways.providers import GATEWAYS
 
 router = APIRouter()
@@ -106,6 +107,9 @@ async def get_webapp_transactions(request: WebAppTransactionsRequest) -> WebAppT
                     "emoji": "⭐",
                 }
             )
+
+        if request.include_wallet:
+            transactions.extend(await list_wallet_entries(user_id))
 
         transactions.sort(key=lambda item: item["created_at"], reverse=True)
         total = len(transactions)

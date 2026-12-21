@@ -30,6 +30,7 @@ from app.services.billing.direct_pay_flow import (
 from app.services.billing.direct_pay_store import KIND_VPN
 from app.services.billing.referral_rewards import process_referral_reward_payout
 from app.services.billing.sticky_discount import discounted_price, get_sticky_discount
+from app.services.billing.wallet_history import record_wallet_spend
 from app.services.log_language import en_value, lt
 from app.services.panels.api_client import PasarguardAPI
 from app.services.panels.auth import fetch_panel_groups_with_auth
@@ -605,6 +606,7 @@ async def create_vpn_purchase_for_user(
         ip_limit=plan.ip_limit if plan and hasattr(plan, "ip_limit") else 0,
         is_test=False,
     )
+    await record_wallet_spend(user_id, int(amount), "purchase", service=username, balance=new_amount)
     await clear_user(user_id)
     await send_log_message(LogType.OTHER, message=log_text)
     await send_purchase_report(
