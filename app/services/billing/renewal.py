@@ -11,6 +11,7 @@ from pasarguard.enums import UserDataLimitResetStrategy
 from app.db.crud.services import ServiceCRUD
 from app.db.crud.user import debit_Money_if_sufficient, update_Money
 from app.logger import get_logger
+from app.services.billing.wallet_history import record_wallet_spend
 from app.services.panels.api_client import PasarguardAPI
 from app.services.panels.settings import panel_renew_volume_remaining_mode
 from app.utils.formatting.conversions import gigabytes_to_bytes, plan_duration_to_expire
@@ -161,6 +162,9 @@ async def execute_paid_service_renewal(
             package_size=int(new_hajm),
             expiration_time=plan_duration_to_expire(plan.duration),
             **service_updates,
+        )
+        await record_wallet_spend(
+            user_id, int(price), "renew", service=getattr(service, "username", None), balance=int(new_balance)
         )
         return new_hajm, int(new_balance)
     except Exception as exc:

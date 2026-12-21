@@ -11,6 +11,9 @@ class WebAppTransactionItem(BaseModel):
     status: str
     created_at: int
     emoji: str
+    # Only on wallet entries (include_wallet): "in" adds to the balance, "out" spends it.
+    direction: str | None = None
+    service: str | None = None
 
 
 class WebAppTransactionsRequest(BaseModel):
@@ -18,6 +21,9 @@ class WebAppTransactionsRequest(BaseModel):
     init_data: str | None = Field(None, description="Telegram init data")
     page: int = Field(1, ge=1)
     limit: int = Field(10, ge=1, le=50)
+    include_wallet: bool = Field(
+        False, description="Also list wallet spends (purchases, renewals, upgrades) and admin balance changes"
+    )
 
 
 class WebAppTransactionsResponse(BaseModel):

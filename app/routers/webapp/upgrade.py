@@ -103,7 +103,9 @@ async def confirm_extend_time(request: WebAppExtendTimeConfirmRequest) -> WebApp
             )
             return new_expire
 
-        charged = await charge_then_apply(user_id, price, _extend_on_panel)
+        charged = await charge_then_apply(
+            user_id, price, _extend_on_panel, kind="extend", service=getattr(service, "username", None)
+        )
         if charged is None:
             return WebAppExtendTimeConfirmResponse(
                 ok=False, error="موجودی کیف پول کافی نیست. ابتدا موجودی خود را افزایش دهید."
@@ -220,7 +222,9 @@ async def confirm_extra_volume(request: WebAppExtraVolumeConfirmRequest) -> WebA
             )
             return limit
 
-        charged = await charge_then_apply(user_id, price, _add_volume_on_panel)
+        charged = await charge_then_apply(
+            user_id, price, _add_volume_on_panel, kind="volume", service=getattr(service, "username", None)
+        )
         if charged is None:
             return WebAppExtraVolumeConfirmResponse(
                 ok=False, error="موجودی کیف پول کافی نیست. ابتدا موجودی خود را افزایش دهید."

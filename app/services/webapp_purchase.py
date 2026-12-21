@@ -17,6 +17,7 @@ from app.db.crud.settings import SettingsManager
 from app.db.crud.user import UserCRUD, debit_Money_if_sufficient, update_Money
 from app.logger import LogType, get_logger
 from app.services.billing.referral_rewards import process_referral_reward_payout
+from app.services.billing.wallet_history import record_wallet_spend
 from app.services.log_language import en_value, lt
 from app.services.panels.api_client import PasarguardAPI
 from app.services.panels.config_links import get_selected_single_config_links_text
@@ -289,6 +290,8 @@ class WebAppPurchaseService:
                 service_msg,
             )
             return {"ok": False, "error": "ثبت سرویس در دیتابیس ناموفق بود. مبلغ به کیف پول برگشت."}
+
+        await record_wallet_spend(user_id, int(price.final_price), "purchase", service=username, balance=new_balance)
 
         try:
             fresh_user = await self.users.read_user(user_id)
