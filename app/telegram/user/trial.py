@@ -431,8 +431,8 @@ async def deliver_trial(event, user_id: int, lang: str, panel) -> None:
         await send_log_message(LogType.OTHER, message=log_text)
     except TrialRefused as exc:
         await event.respond(str(exc))
-    except Exception as exc:
-        logger.error("%s", type(exc).__name__)
+    except Exception:
+        logger.exception("trial delivery failed for %s", event.sender_id)
         await event.respond("ساخت سرویس تست انجام نشد. بعداً دوباره تلاش کن.")
 
 
